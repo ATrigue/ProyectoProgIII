@@ -30,6 +30,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 
 import db.GestorBD;
 import domain.Audio;
+import domain.Catalogo;
 import domain.Contenido;
 import domain.Libro;
 import domain.Musica;
@@ -191,7 +192,7 @@ public class VentanaEditarPerfil extends JDialog{
 			imagenes[i].addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(MouseEvent e) {
-					//Metodo para cambiar las images si el usuario lo desea
+					cambiarContenidoFav();
 				}
 			});
 			
@@ -339,5 +340,9 @@ public class VentanaEditarPerfil extends JDialog{
 		}
 	}
 	
+	//----- CAMBIAR LOS CONTENIDOS FAVORITOS
+	public void cambiarContenidoFav() {
+		Catalogo catalogo = GestorBD.cargarCatalogo();
+	}
 	
 }
