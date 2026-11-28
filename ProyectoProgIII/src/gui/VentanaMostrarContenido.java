@@ -1,7 +1,10 @@
 package gui;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -13,6 +16,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableCellRenderer;
 
 import domain.Audio;
 import domain.Contenido;
@@ -42,6 +46,7 @@ public class VentanaMostrarContenido extends JFrame {
 		JTable tabla = new JTable(modelo);
 		JScrollPane scrollPane = new JScrollPane(tabla);
 		scrollPane.setPreferredSize(new Dimension(scrollPane.getPreferredSize().width, 190)); //Limita el tamaño vertical del scrollpane (190 para que quepan las 10 filas)
+		tabla.setRowHeight(25);
 		
 		JPanel panelDetalles = new JPanel(new BorderLayout(5, 5));
 		panelDetalles.add(scrollPane, BorderLayout.NORTH);
@@ -76,6 +81,28 @@ public class VentanaMostrarContenido extends JFrame {
 		add(panelBoton, BorderLayout.SOUTH);
 		
 		setVisible(true); //SIEMPRE TRUE
+		
+		tabla.setDefaultRenderer(Object.class, new TableCellRenderer() {
+			
+			@Override
+			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
+					int row, int column) {
+				
+				JPanel panelBase = new JPanel();
+				
+				if (column == 0) {
+					JLabel lb = new JLabel();
+					lb.setText("Detalle");
+
+					panelBase.add(lb);
+					
+				} else {
+					
+				}
+				
+				return panelBase;
+			}
+		});
 	}
 	
 	class ModeloTabla extends AbstractTableModel {
