@@ -278,6 +278,9 @@ public abstract class PanelContenido extends JPanel {
 			panelTarjetas.add(new JLabel("No se han encontrado resultados"));
 		}
 		etiquetaResultados.setText(lista.size() + " resultado(s)");
+		
+		//Aplica El Modo oscuro si este etuviera activado
+		PanelAjustes.aplicarTemaActual(panelTarjetas);
 
 		panelTarjetas.revalidate();
 		panelTarjetas.repaint();
