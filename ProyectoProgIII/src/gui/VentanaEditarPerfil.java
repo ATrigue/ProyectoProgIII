@@ -2,6 +2,7 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.Button;
+import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -13,8 +14,11 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.TreeMap;
 import java.util.concurrent.Flow;
 
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -26,6 +30,14 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import db.GestorBD;
+import domain.Audio;
+import domain.Catalogo;
+import domain.Contenido;
+import domain.Libro;
+import domain.Musica;
+import domain.Pelicula;
+import domain.Serie;
 import domain.Usuario;
 
 public class VentanaEditarPerfil extends JDialog{
@@ -35,6 +47,7 @@ public class VentanaEditarPerfil extends JDialog{
 	public static final int ANCHURA = 800;
 	
 	private PanelPerfil perfil;
+	private Usuario usuario;
 	private JTextField nomUsuario;
 	private JTextArea descUsuario;
 	private ImageIcon imgUsuario;
@@ -49,13 +62,17 @@ public class VentanaEditarPerfil extends JDialog{
 	private JButton cancelar;
 	private boolean guardado = false;  //inicializo el guardado de los datos a falso
 	
+	private JPanel panelImagen;
+	private JLabel labelImagen;
+	
+	
+	
 	public VentanaEditarPerfil(Frame parent, boolean modal) {
 		//No puedo poner PanelPerfil porque es una clase con componente estatico-> tengo que poner un comp. de swing
 		
 		//----INVOCO AL CONSTRUCTOR PADRE
 		super(parent, modal);
-//		this.perfil = perfil;
-		
+		this.usuario = GestorBD.cargarUsuarios().get(4);
 		
 		//----EDITO EL TAMAÑO
 		setSize(ANCHURA, ALTURA);
@@ -64,7 +81,7 @@ public class VentanaEditarPerfil extends JDialog{
 		
 		//----CREO EL PANEL PRINCIPAL---------------------------------------------------------------------------------
 		JPanel panelEditar = new JPanel(new BorderLayout(0, 0));
-		JPanel panelCentro = new JPanel(new BorderLayout(0, 0));
+		JPanel panelCentro = new JPanel(new BorderLayout(0, 30));
 		
 		JPanel panelNorte = new JPanel(new BorderLayout(10, 10));
 		
@@ -75,15 +92,28 @@ public class VentanaEditarPerfil extends JDialog{
 		
 		//----CAMBIO LA IMAGEN
 		imgUsuario = new ImageIcon(perfil.getImgPerfil().getImage());
-		modImg = new JButton(imgUsuario);
-		modImg.setPreferredSize(new Dimension(150, 170));
-		panelNorte.add(modImg, BorderLayout.WEST);
+		labelImagen = new JLabel(imgUsuario);
 		
-		modImg.setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );  // MANITO AL PASAR EL RATON POR ENCIMA
+		panelImagen = new JPanel(new BorderLayout(0, 0));
+		panelImagen.setPreferredSize(new Dimension(150, 170));
+		panelImagen.setBorder(BorderFactory.createLineBorder(Color.gray));
+		
+		//Le pongo un borde para que no se pegue a la izquierda
+		panelImagen.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 15));
+		panelImagen.add(labelImagen);
+		
+		panelNorte.add(panelImagen, BorderLayout.WEST);
+		
+		panelImagen.setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );  // MANITO AL PASAR EL RATON POR ENCIMA
 		
 		
 		//----CAMBIO EL NOMBRE Y LA DESCRIPCION
-		JPanel panelDatos = new JPanel(new GridLayout(2, 2, 10, 10));
+		JPanel panelDatos = new JPanel(new BorderLayout(10,  10));
+		JPanel panelDatoUsuario = new JPanel(new BorderLayout(10,  10));
+		JPanel panelBotones = new JPanel(new BorderLayout(10,  10));
+		
+		//Le pongo un borde para que no se pegue a la derecha
+		panelBotones.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 15));
 		
 		nomUsuario = new JTextField(perfil.getNomUsuario().getText());
 		nomUsuario.setEditable(false);
@@ -97,15 +127,87 @@ public class VentanaEditarPerfil extends JDialog{
 		
 		modNombre = new JButton(new ImageIcon(imgesc));
 		modDesc = new JButton(new ImageIcon(imgesc));
+		modDesc.setPreferredSize(new Dimension(20, 20));
+		modDesc.setPreferredSize(new Dimension(105, 45));
 		
-		panelDatos.add(nomUsuario);
-		panelDatos.add(modNombre);
-		panelDatos.add(descUsuario);
-		panelDatos.add(modDesc);
+		panelDatoUsuario.add(nomUsuario, BorderLayout.NORTH);
+//		panelBotones.add(modNombre, BorderLayout.NORTH);
+		panelDatoUsuario.add(descUsuario, BorderLayout.CENTER);
+		panelBotones.add(modDesc, BorderLayout.CENTER);
+		
+		panelDatos.add(panelDatoUsuario, BorderLayout.CENTER);
+		panelDatos.add(panelBotones, BorderLayout.EAST);
 		
 		
 		//----CAMBIO LOS CONTENIDOS FAVORITOS
-		JPanel panelSur = new JPanel(new GridLayout(1, 5, 10, 0));
+		JPanel panelSur = new JPanel(new BorderLayout(0,  10));
+		
+		JLabel labelContenido = new JLabel("-Contenido favorito-", SwingUtilities.CENTER);
+		
+		
+		JPanel subpanelContenido = new JPanel(new GridLayout(1, 5, 10, 0));
+		
+		String [] categorias = {
+				"Películas", "Series", "Libros", "Música", "Audio"
+		};
+		
+		Contenido[] favoritoCategoria = new Contenido[5];
+		
+		for (Contenido favorito: usuario.getListaFavoritos()) {
+			if (favorito instanceof Pelicula) {
+				favoritoCategoria[0] = favorito;
+			}
+			if (favorito instanceof Serie) {
+				favoritoCategoria[1] = favorito;
+			}
+			if (favorito instanceof Libro) {
+				favoritoCategoria[2] = favorito;
+			}
+			if (favorito instanceof Musica) {
+				favoritoCategoria[3] = favorito;
+			}
+			if (favorito instanceof Audio) {
+				favoritoCategoria[4] = favorito;
+			}
+		}
+		
+		//Ahora visualizo estos contenidos favoritos
+		for (int i = 0; i < categorias.length; i++) {
+			final int indiceColumna = i;
+			JPanel columna = new JPanel(new BorderLayout(10, 0));
+			
+			columna.add(new JLabel(categorias[i], SwingUtilities.CENTER), BorderLayout.NORTH);
+			
+			//Si tiene algo como favorito
+			ImageIcon img;
+			if (favoritoCategoria[i] != null) {
+				img = favoritoCategoria[i].getImgIcon();
+			} else {
+				img = new ImageIcon("resources/images/question-mark-transparent-grey-5.png");
+			}
+			
+			Image imgEs = img.getImage().getScaledInstance(170, 200, Image.SCALE_SMOOTH);
+			//Creo labels para poder añadirles un action listener
+			JLabel[] imagenes = new JLabel[5];
+			imagenes[i] = new JLabel(new ImageIcon(imgEs));
+			imagenes[i].setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );
+			
+			//Action listener para las imagenes
+			//Para no implementar todos los metodos con mouse listener, utilizo mouse adapter
+			imagenes[i].addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent e) {
+					cambiarContenidoFav(indiceColumna);
+				}
+			});
+			
+			columna.add(imagenes[i], BorderLayout.CENTER);
+			subpanelContenido.add(columna);
+		}
+		
+		
+		panelSur.add(labelContenido, BorderLayout.NORTH);
+		panelSur.add(subpanelContenido, BorderLayout.CENTER);
 		
 		
 		
@@ -150,24 +252,27 @@ public class VentanaEditarPerfil extends JDialog{
 		
 		
 		//----ACTION LISTENERS---------------------------------------------------------------------------------------
-		modNombre.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				nomUsuario.setText("");
-				nomUsuario.setEditable(true);
-				nomUsuario.setBackground(null);
-			}
-		});
+//		modNombre.addActionListener(new ActionListener() {
+//			@Override
+//			public void actionPerformed(ActionEvent e) {
+//				nomUsuario.setText("");
+//				nomUsuario.setEditable(true);
+//				nomUsuario.setBackground(null);
+//			}
+//		});
 		
 		modDesc.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				descUsuario.setEditable(true);
+				nomUsuario.setText("");
+				nomUsuario.setEditable(true);
+				nomUsuario.setBackground(null);
 				
 			}
 		});
 		
-		modImg.addMouseListener(new MouseAdapter() {
+		panelImagen.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
 				abrirExplorador();
 			}
@@ -231,14 +336,38 @@ public class VentanaEditarPerfil extends JDialog{
 			ImageIcon imgNueva = new ImageIcon(archivoSeleccionadoUsu.getAbsolutePath());
 			
 			//Redimensiono la imagen para que tome el mismo tamaño que el boton
-			Image imgEscalada = imgNueva.getImage().getScaledInstance(modImg.getWidth(), modImg.getHeight(), 
-					Image.SCALE_SMOOTH);
+			Image imgEscalada = imgNueva.getImage().getScaledInstance(150, 170, Image.SCALE_SMOOTH);
 			ImageIcon imgFinal = new ImageIcon(imgEscalada);
 			
 			imgUsuario.setImage(imgFinal.getImage());;
-			modImg.setIcon(imgUsuario);
+			labelImagen.setIcon(imgUsuario);
+			labelImagen.repaint();
 		}
 	}
 	
+	
+	
+	
+	//----- CAMBIAR LOS CONTENIDOS FAVORITOS
+	public void cambiarContenidoFav(int columna) {
+		Catalogo catalogo = GestorBD.cargarCatalogo();
+		
+		TreeMap<Long, Contenido> mapaContenido = null;
+		if (columna == 0) {
+			mapaContenido = catalogo.getPeliculas();
+		} else if (columna == 1) {
+			mapaContenido = catalogo.getSeries();
+		} else if (columna == 2) {
+			mapaContenido = catalogo.getLibros();
+		} else if (columna == 3) {
+			mapaContenido = catalogo.getMusica();
+		} else if (columna == 4) {
+			mapaContenido = catalogo.getAudios();
+		}
+		
+		//Quiero sacar los contenidos de cada categoria en uns lista
+		//Solo los titulos
+//		ArrayList<String> listaContenidos = new ArrayList<String>(mapaContenido.values());
+	}
 	
 }

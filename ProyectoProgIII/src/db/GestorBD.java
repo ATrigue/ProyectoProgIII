@@ -2,6 +2,7 @@ package db;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -69,7 +70,7 @@ public class GestorBD {
 	}
 
 
-	private static void cargarLibros( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
+	public static void cargarLibros( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
 		String sql = "SELECT l.cod_li, l.titulo, l.autor, l.fecha_pub, g.nom_gen, i.nom_id, "
 				+ "l.editorial, l.num_pag, l.ruta_img, l.cont_user, l.calif "
 				+ "FROM libro l "
@@ -88,7 +89,7 @@ public class GestorBD {
 	}
 
 
-	private static void cargarPeliculas( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
+	public static void cargarPeliculas( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
 		String sql = "SELECT p.cod_pe, p.titulo, p.autor, p.fecha_pub, p.duracion, g.nom_gen, i.nom_id, "
 				+ "p.distribuidor, p.ruta_img, p.cont_user, p.calif "
 				+ "FROM pelicula p "
@@ -107,7 +108,7 @@ public class GestorBD {
 	}
 
 
-	private static void cargarSeries( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
+	public static void cargarSeries( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
 		String sql = "SELECT s.cod_se, s.titulo, s.autor, s.fecha_pub, s.duracion, g.nom_gen, i.nom_id, "
 				+ "s.distribuidor, s.ruta_img, s.cont_user, s.calif "
 				+ "FROM serie s "
@@ -126,7 +127,7 @@ public class GestorBD {
 	}
 
 
-	private static void cargarMusica( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
+	public static void cargarMusica( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
 		String sql = "SELECT m.cod_mu, m.titulo, m.autor, m.fecha_pub, m.duracion, gm.nom_gen_mus, i.nom_id, "
 				+ "m.ruta_img, m.cont_user, m.calif "
 				+ "FROM musica m "
@@ -145,7 +146,7 @@ public class GestorBD {
 	}
 
 
-	private static void cargarAudios( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
+	public static void cargarAudios( Connection con, TreeMap<Long, Contenido> mapa ) throws SQLException {
 		String sql = "SELECT a.cod_au, a.titulo, a.autor, a.fecha_pub, a.duracion, g.nom_gen, i.nom_id, "
 				+ "a.ruta_img, a.cont_user, a.calif "
 				+ "FROM audio a "
@@ -257,31 +258,19 @@ public class GestorBD {
 	// ~~~~~~ Carga de los Usuarios ~~~~~
 	
 	public static TreeMap<Integer, Usuario> cargarUsuarios() {
-		
+
 		TreeMap<Integer, Usuario> usuarios = new TreeMap<Integer, Usuario>();
 
 			try ( Connection con = conectar() ) {
 
-				try ( Statement stmt = con.createStatement() ) {
-					
-				ResultSet rs = stmt.executeQuery( "SELECT * FROM usuario" );
-					
-					while ( rs.next() ) {
-							
-						int codigo = rs.getInt( "cod_usu" );
-						String nomUsuario = rs.getString( "nom_usu" );
-						ImageIcon img = leerImagen(rs.getString( "ruta_img" ) );
-						String desc = rs.getString( "descripcion" );
-							
-						Usuario u = new Usuario(codigo, nomUsuario, img, desc);
-						cargarContenidosUsuario( con, u );
-						cargarFavoritosUsuario( con, u );
-						System.out.println( u );	//TODO quitar cuando terminen las pruebas
-						usuarios.put( codigo, u );
-						
-					}
-					
-				}			
+				usuarios = cargarUsuariosSinContenido( con );
+
+				for ( Usuario u : usuarios.values() ) {
+					cargarContenidosUsuario( con, u );
+					cargarFavoritosUsuario( con, u );
+				}
+
+				cargarAmistades( con, usuarios );
 
 			} catch ( SQLException e ) {
 				System.err.println( "Error al cargar los usuarios de la base de datos: " + e.getMessage() );
@@ -289,8 +278,74 @@ public class GestorBD {
 			}
 
 		return usuarios;
-	
-	}	
+
+	}
+
+
+	// Carga solo los datos básicos de cada usuario (código, nombre, imagen y descripción),
+	// sin sus contenidos, favoritos ni amigos. Se usa en la pantalla de carga para poder ir
+	// cargando los contenidos usuario a usuario y avanzar la barra de progreso.
+
+	public static TreeMap<Integer, Usuario> cargarUsuariosSinContenido( Connection con ) throws SQLException {
+
+		TreeMap<Integer, Usuario> usuarios = new TreeMap<Integer, Usuario>();
+
+		try ( Statement stmt = con.createStatement(); ResultSet rs = stmt.executeQuery( "SELECT * FROM usuario" ) ) {
+
+			while ( rs.next() ) {
+
+				int codigo = rs.getInt( "cod_usu" );
+				String nomUsuario = rs.getString( "nom_usu" );
+				ImageIcon img = leerImagen( rs.getString( "ruta_img" ) );
+				String desc = rs.getString( "descripcion" );
+
+				Usuario u = new Usuario( codigo, nomUsuario, img, desc );
+				usuarios.put( codigo, u );
+			}
+		}
+
+		return usuarios;
+	}
+
+
+	// Carga las amistades de la tabla amistad en el mapAmigos de cada usuario.
+	// Se tiene que llamar cuando ya están cargados todos los usuarios, porque cada
+	// amigo es un objeto Usuario del mapa. La amistad se guarda una sola vez en la BD
+	// (ej: 4-1), así que se añade en los dos sentidos: 1 es amigo de 4 y 4 es amigo de 1.
+
+	public static void cargarAmistades( Connection con, TreeMap<Integer, Usuario> usuarios ) throws SQLException {
+
+		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( "SELECT cod_usu_uno, cod_usu_dos FROM amistad" ) ) {
+
+			while ( rs.next() ) {
+
+				Usuario uno = usuarios.get( rs.getInt( "cod_usu_uno" ) );
+				Usuario dos = usuarios.get( rs.getInt( "cod_usu_dos" ) );
+
+				if ( uno != null && dos != null ) {
+					uno.getMapAmigos().put( (long) dos.getCodigo(), dos );
+					dos.getMapAmigos().put( (long) uno.getCodigo(), uno );
+				}
+			}
+		}
+	}
+
+
+	// Devuelve cuántas filas tiene una tabla. Sirve para saber de antemano
+	// cuánto hay que cargar y así calcular el máximo de la barra de progreso.
+
+	public static int contarFilas( Connection con, String tabla ) throws SQLException {
+
+		int filas = 0;
+
+		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( "SELECT COUNT(*) FROM " + tabla ) ) {
+			if ( rs.next() ) {
+				filas = rs.getInt( 1 );
+			}
+		}
+
+		return filas;
+	}
 	
 	
 	public static void cargarContenidosUsuario( Connection con, Usuario u ) throws SQLException {
@@ -309,7 +364,7 @@ public class GestorBD {
 				Libro l = new Libro( rs.getLong( "cod_li" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getString( "editorial" ), rs.getInt( "num_pag" ) );
 				completar( l, rs );
-				u.getMapLibros().put( l.getCodIdent() , l);
+				u.getCatalogoUsuario().getLibros().put( l.getCodIdent() , l);
 			}
 		}
 		
@@ -326,7 +381,7 @@ public class GestorBD {
 				Audio a = new Audio( rs.getLong( "cod_au" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ) );
 				completar( a, rs );
-				u.getMapAudios().put( a.getCodIdent() , a );
+				u.getCatalogoUsuario().getAudios().put( a.getCodIdent() , a );
 			}
 		}
 		
@@ -343,7 +398,7 @@ public class GestorBD {
 				Pelicula p = new Pelicula( rs.getLong( "cod_pe" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ), rs.getString( "distribuidor" ) );
 				completar( p, rs );
-				u.getMapPelis().put( p.getCodIdent() , p );
+				u.getCatalogoUsuario().getPeliculas().put( p.getCodIdent() , p );
 			}
 		}
 		
@@ -360,7 +415,7 @@ public class GestorBD {
 				Serie s = new Serie( rs.getLong( "cod_se" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ), rs.getString( "distribuidor" ) );
 				completar( s, rs );
-				u.getMapSeries().put( s.getCodIdent() , s );
+				u.getCatalogoUsuario().getSeries().put( s.getCodIdent() , s );
 			}
 		}
 		
@@ -377,7 +432,7 @@ public class GestorBD {
 				Musica m = new Musica( rs.getLong( "cod_mu" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGeneroMusical( rs.getString( "nom_gen_mus" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ) );
 				completar( m, rs );
-				u.getMapMusica().put( m.getCodIdent() , m );
+				u.getCatalogoUsuario().getMusica().put( m.getCodIdent() , m );
 			}
 		}
 		
@@ -394,7 +449,7 @@ public class GestorBD {
 					
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryLibros ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapLibros().get( rs.getLong( "cod_li") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getLibros().get( rs.getLong( "cod_li") ) );
 			}
 		}
 		
@@ -404,7 +459,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryAudios ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapAudios().get( rs.getLong( "cod_au") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getAudios().get( rs.getLong( "cod_au") ) );
 			}
 		}
 		
@@ -414,7 +469,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryPelis ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapPelis().get( rs.getLong( "cod_pe") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getPeliculas().get( rs.getLong( "cod_pe") ) );
 			}
 		}
 		
@@ -424,7 +479,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( querySeries ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapSeries().get( rs.getLong( "cod_se") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getSeries().get( rs.getLong( "cod_se") ) );
 			}
 		}
 		
@@ -434,11 +489,81 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryMusica ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapMusica().get( rs.getLong( "cod_mu") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getMusica().get( rs.getLong( "cod_mu") ) );
 			}
 		}
 		
 		
+	}
+	
+	
+	// ~~~~~~ GUARDAR CONTENIDOS EN LA COLECCIÓN DE UN USUARIO ~~~~~~
+	
+	// Guarda en la BD que el usuario tiene el contenido en su colección (tabla tiene_libro,
+	// tiene_peli...) con la fecha de hoy, y suma 1 al número de usuarios que tienen ese
+	// contenido (columna cont_user). Se hace en una transacción: o se guardan las dos
+	// cosas, o no se guarda ninguna.
+	
+	public static void anyadirContenidoUsuario( Usuario u, Contenido c ) throws SQLException {
+		
+		String tablaTiene;
+		String tablaContenido;
+		String columnaCodigo;
+		
+		if ( c instanceof Libro ) {
+			tablaTiene = "tiene_libro";
+			tablaContenido = "libro";
+			columnaCodigo = "cod_li";
+		}
+		else if ( c instanceof Pelicula ) {
+			tablaTiene = "tiene_peli";
+			tablaContenido = "pelicula";
+			columnaCodigo = "cod_pe";
+		}
+		else if ( c instanceof Serie ) {
+			tablaTiene = "tiene_serie";
+			tablaContenido = "serie";
+			columnaCodigo = "cod_se";
+		}
+		else if ( c instanceof Musica ) {
+			tablaTiene = "tiene_musica";
+			tablaContenido = "musica";
+			columnaCodigo = "cod_mu";
+		}
+		else if ( c instanceof Audio ) {
+			tablaTiene = "tiene_audio";
+			tablaContenido = "audio";
+			columnaCodigo = "cod_au";
+		}
+		else {
+			throw new SQLException( "Tipo de contenido desconocido: " + c.getClass().getSimpleName() );
+		}
+		
+		String sqlInsert = "INSERT INTO " + tablaTiene + " (cod_usu, " + columnaCodigo + ", fecha_anya, favorito) VALUES (?, ?, ?, 'false')";
+		String sqlUpdate = "UPDATE " + tablaContenido + " SET cont_user = cont_user + 1 WHERE " + columnaCodigo + " = ?";
+		
+		try ( Connection con = conectar() ) {
+			
+			con.setAutoCommit( false );		// Empieza la transacción
+			
+			try ( PreparedStatement psInsert = con.prepareStatement( sqlInsert );
+				  PreparedStatement psUpdate = con.prepareStatement( sqlUpdate ) ) {
+				
+				psInsert.setInt( 1, u.getCodigo() );
+				psInsert.setLong( 2, c.getCodIdent() );
+				psInsert.setString( 3, LocalDate.now().format( FORMATO_FECHA ) );
+				psInsert.executeUpdate();
+				
+				psUpdate.setLong( 1, c.getCodIdent() );
+				psUpdate.executeUpdate();
+				
+				con.commit();		// Se guardan los dos cambios
+				
+			} catch ( SQLException e ) {
+				con.rollback();		// Si algo falla se deshace todo
+				throw e;
+			}
+		}
 	}
 	
 
