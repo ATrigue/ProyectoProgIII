@@ -48,7 +48,7 @@ public class VentanaMostrarContenido extends JFrame {
 		
 		JTable tabla = new JTable(modelo);
 		JScrollPane scrollPane = new JScrollPane(tabla);
-		scrollPane.setPreferredSize(new Dimension(scrollPane.getPreferredSize().width, 190)); //Limita el tamaño vertical del scrollpane (190 para que quepan las 10 filas)
+		scrollPane.setPreferredSize(new Dimension(scrollPane.getPreferredSize().width, 185)); //Limita el tamaño vertical del scrollpane (190 para que quepan las 10 filas)
 		tabla.setRowHeight(25);
 		
 		JPanel panelDetalles = new JPanel(new BorderLayout(5, 5));
@@ -94,7 +94,7 @@ public class VentanaMostrarContenido extends JFrame {
 			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
 					int row, int column) {
 				
-				JPanel panelBase = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 3));
+				JPanel panelBase = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
 
 					JLabel lb = new JLabel();
 					lb.setText(value.toString());
