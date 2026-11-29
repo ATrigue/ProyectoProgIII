@@ -83,6 +83,9 @@ public class VentanaMostrarContenido extends JFrame {
 		panelBoton.add(botonVolver);
 		add(panelBoton, BorderLayout.SOUTH);
 		
+		//Aplica Modo Oscuro si esta activo
+		PanelAjustes.aplicarTemaActual(this.getContentPane());
+		
 		setVisible(true); //SIEMPRE TRUE
 		
 		tabla.setDefaultRenderer(Object.class, new TableCellRenderer() {
