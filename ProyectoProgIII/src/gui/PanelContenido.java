@@ -120,10 +120,26 @@ public abstract class PanelContenido extends JPanel {
 			}
 		});
 		
+		// BOTON PARA ELIMINAR CONTENIDOS DE ESTA SECCION A LA COLECCION DEL USUARIO (SE GUARDA EN LA BD)
+		JButton botonEliminarColeccion = new JButton("Eliminar de Mi Colección");
+		
+		botonEliminarColeccion.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				TreeMap<Long, Contenido> coleccion = obtenerColeccionUsuario( usuarioIniciado, nombreSeccion );
+				if ( coleccion != null ) {
+					// LA VENTANA ES MODAL: EL PROGRAMA ESPERA AQUI HASTA QUE SE CIERRA
+					new VentanaEliminarColeccion( usuarioIniciado, mapaContenidos, coleccion, nombreSeccion );
+					cargarTarjetas();   // SE RECARGAN LAS TARJETAS POR SI HA CAMBIADO LA POPULARIDAD
+				}
+			}
+		});
+		
 		// LOS DOS BOTONES UNO AL LADO DEL OTRO
 		JPanel panelBotonesColeccion = new JPanel(new GridLayout(1, 2, 10, 0));
 		panelBotonesColeccion.add( botonVerColeccion );
 		panelBotonesColeccion.add( botonAnyadirColeccion );
+		panelBotonesColeccion.add( botonEliminarColeccion );
 		add( panelBotonesColeccion, BorderLayout.SOUTH );
 	}
 	
