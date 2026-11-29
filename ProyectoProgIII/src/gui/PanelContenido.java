@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
@@ -33,6 +34,7 @@ import domain.Audio;
 import domain.Contenido;
 import domain.Genero;
 import domain.Musica;
+import domain.Usuario;
 
 public abstract class PanelContenido extends JPanel {
 
@@ -54,15 +56,55 @@ public abstract class PanelContenido extends JPanel {
 
 	// ~~~~~~ CONSTRUCTOR ~~~~~~
 
-	protected PanelContenido(TreeMap<Long, Contenido> mapa, String tituloSeccion) {
+	protected PanelContenido(TreeMap<Long, Contenido> mapa, String nombreSeccion, Usuario usuarioIniciado) {
 		super(new BorderLayout(0, 15));
 		this.mapaContenidos = mapa;
-		this.tituloSeccion = tituloSeccion;
+		this.tituloSeccion = nombreSeccion + " populares esta semana";
+		if ( nombreSeccion.equals( "Música" ) ) {
+			this.tituloSeccion = nombreSeccion + " popular esta semana";
+		}
 
 		setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
 
 		add(crearPanelNorte(), BorderLayout.NORTH);
 		add(crearPanelSur(), BorderLayout.CENTER);
+		JButton botonVerColeccion = new JButton("Ver Mi Colección");
+		
+		botonVerColeccion.addActionListener(new ActionListener() {  
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				
+				if ( nombreSeccion.equals( "Libros" ) ) {
+					new VentanaVerMas( usuarioIniciado.getCatalogoUsuario(), VentanaVerMas.LIBROS );
+				}
+				else if ( nombreSeccion.equals( "Audios" ) ) {
+					new VentanaVerMas( usuarioIniciado.getCatalogoUsuario(), VentanaVerMas.AUDIOS );
+				}
+				else if ( nombreSeccion.equals( "Películas" ) ) {
+					new VentanaVerMas( usuarioIniciado.getCatalogoUsuario(), VentanaVerMas.PELICULAS );
+				}
+				else if ( nombreSeccion.equals( "Series" ) ) {
+					new VentanaVerMas( usuarioIniciado.getCatalogoUsuario(), VentanaVerMas.SERIES );
+				}
+				else if ( nombreSeccion.equals( "Música" ) ) {
+					new VentanaVerMas( usuarioIniciado.getCatalogoUsuario(), VentanaVerMas.MUSICA );
+				}
+
+			}
+		});
+		
+//		JLabel lbVerColeccion = new JLabel( "Ver mi Colección", JLabel.CENTER );
+//		lbVerColeccion.setFont( new Font( lbVerColeccion.getFont().getName(), lbVerColeccion.getFont().getStyle(), lbVerColeccion.getFont().getSize() + 6) );
+//		lbVerColeccion.setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );	
+//		lbVerColeccion.addMouseListener(new MouseAdapter() {
+//			// Para crear una ventana que muestre más contenidos añadidos recientemente.
+//			public void mouseClicked(MouseEvent e) {
+//				new VentanaVerMas( usuarioIniciado.getCatalogoUsuario(), VentanaVerMas.LIBROS );
+//				}
+//			});
+//		
+//		add( lbVerColeccion, BorderLayout.SOUTH );
+		add( botonVerColeccion, BorderLayout.SOUTH );
 	}
 
 

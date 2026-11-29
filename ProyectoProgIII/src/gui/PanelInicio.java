@@ -43,11 +43,11 @@ public class PanelInicio {
 		labelMasAnyadido.setForeground( Color.BLUE );
 		labelMasAnyadido.setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );	
 		labelMasAnyadido.addMouseListener(new MouseAdapter() {
-		// Para crear una ventana que muestre más contenidos añadidos recientemente.
-		public void mouseClicked(MouseEvent e) {
-			new VentanaVerMas( ordenarPorFechaAnya(catalogo), VentanaVerMas.POR_ANYADIDO_RECIENTEMENTE );
-			}
-		});
+			// Para crear una ventana que muestre más contenidos añadidos recientemente.
+			public void mouseClicked(MouseEvent e) {
+				new VentanaVerMas( catalogo, VentanaVerMas.POR_ANYADIDO_RECIENTEMENTE);
+				}
+			});
 		panelTituloAnyadido.add( labelMasAnyadido );
 		
 		JPanel panelDatosAnyadido = new JPanel( new GridLayout( 1, 6, 5, 5 ) );		// Panel para los contenidos del apartado
@@ -77,7 +77,7 @@ public class PanelInicio {
 		// Para crear una ventana que muestre más contenidos en tendencia.
 		labelMasTend.addMouseListener(new MouseAdapter() {
 		public void mouseClicked(MouseEvent e) {
-			new VentanaVerMas( ordenarPorTendencia(catalogo), VentanaVerMas.POR_TENDENCIA );
+			new VentanaVerMas( catalogo, VentanaVerMas.POR_TENDENCIA );
 			}
 		});
 		panelTituloTend.add( labelMasTend );
@@ -98,7 +98,7 @@ public class PanelInicio {
 	}
 	
 	
-	private static ArrayList<Contenido> ordenarPorFechaAnya( Catalogo catalogo ) {
+	public static ArrayList<Contenido> ordenarPorFechaAnya( Catalogo catalogo ) {
 
 		// Ordenar datos por fecha añadido (se juntan los contenidos de todas las categorías)
 		ArrayList<Contenido> datosPorFecha = catalogo.getTodos();
@@ -113,7 +113,7 @@ public class PanelInicio {
 		
 	}
 	
-	private static ArrayList<Contenido> ordenarPorTendencia( Catalogo catalogo ) {
+	public static ArrayList<Contenido> ordenarPorTendencia( Catalogo catalogo ) {
 
 		// Ordenar datos por número de usuarios que lo tienen (se juntan los contenidos de todas las categorías)
 		ArrayList<Contenido> datosPorTendencia = catalogo.getTodos();

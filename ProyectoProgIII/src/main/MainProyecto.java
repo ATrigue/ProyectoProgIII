@@ -15,8 +15,9 @@ public class MainProyecto {
 		// Los contenidos se leen de la base de datos (resources/db/berenjenas.db)
 		Catalogo catalogo = GestorBD.cargarCatalogo();
 		TreeMap<Integer, Usuario> usuarios = GestorBD.cargarUsuarios();
+		Usuario usuarioIniciado = usuarios.get( 4 );
 
-		Ventana v = new Ventana( catalogo ); // CREACION DE LA VENTANA
+		new Ventana( catalogo, usuarios, usuarioIniciado ); // CREACION DE LA VENTANA
 	}
 
 }

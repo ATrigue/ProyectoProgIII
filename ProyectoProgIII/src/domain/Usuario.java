@@ -10,12 +10,8 @@ public class Usuario {
 	private String nomUsuario;  //Nombre de usuario del usuario
 	private ImageIcon fotoPerfil;   //Foto de perfil que desee poner el usuario
 	private String descripcion;   //Descripcion de su perfil
+	private Catalogo catalogoUsuario;
 	private TreeMap<Long, Usuario> mapAmigos;
-	private TreeMap<Long, Libro> mapLibros;
-	private TreeMap<Long, Audio> mapAudios;
-	private TreeMap<Long, Pelicula> mapPelis;
-	private TreeMap<Long, Serie> mapSeries;
-	private TreeMap<Long, Musica> mapMusica;
 	private ArrayList<Contenido> listaFavoritos;
 	
 	
@@ -31,12 +27,8 @@ public class Usuario {
 		this.fotoPerfil = fotoPerfil;
 		this.descripcion = descripcion;
 		this.mapAmigos = new TreeMap<Long, Usuario>();
-		this.mapLibros = new TreeMap<Long, Libro>();
-		this.mapAudios = new TreeMap<Long, Audio>();
-		this.mapPelis = new TreeMap<Long, Pelicula>();
-		this.mapSeries = new TreeMap<Long, Serie>();
-		this.mapMusica = new TreeMap<Long, Musica>();
-		listaFavoritos = new ArrayList<Contenido>();
+		this.listaFavoritos = new ArrayList<Contenido>();
+		this.catalogoUsuario = new Catalogo();
 	}
 	
 	
@@ -65,21 +57,8 @@ public class Usuario {
 	public TreeMap<Long, Usuario> getMapAmigos() {
 		return mapAmigos;
 	}	
-	
-	public TreeMap<Long, Libro> getMapLibros() {
-		return mapLibros;
-	}
-	public TreeMap<Long, Audio> getMapAudios() {
-		return mapAudios;
-	}
-	public TreeMap<Long, Pelicula> getMapPelis() {
-		return mapPelis;
-	}
-	public TreeMap<Long, Serie> getMapSeries() {
-		return mapSeries;
-	}
-	public TreeMap<Long, Musica> getMapMusica() {
-		return mapMusica;
+	public Catalogo getCatalogoUsuario() {
+		return catalogoUsuario;
 	}
 	public ArrayList<Contenido> getListaFavoritos() {
 		return listaFavoritos;
@@ -91,8 +70,7 @@ public class Usuario {
 	@Override
 	public String toString() {
 		return "Usuario [codigo=" + codigo + ", nomUsuario=" + nomUsuario + ", fotoPerfil=" + fotoPerfil + ", descripcion=" + descripcion
-				+ ", mapAmigos=" + mapAmigos + ", mapLibros=" + mapLibros + ", mapAudios=" + mapAudios + ", mapPelis=" 
-				+ mapPelis + ", mapSeries=" + mapSeries + ", mapMusica=" + mapMusica + ", listaFavoritos=" + listaFavoritos  + "]";
+				+ ", mapAmigos=" + mapAmigos + ", catalogoUsuario=" + catalogoUsuario +  ", listaFavoritos=" + listaFavoritos  + "]";
 	}
 	
 
