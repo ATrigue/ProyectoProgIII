@@ -2,6 +2,7 @@ package db;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -493,6 +494,76 @@ public class GestorBD {
 		}
 		
 		
+	}
+	
+	
+	// ~~~~~~ GUARDAR CONTENIDOS EN LA COLECCIÓN DE UN USUARIO ~~~~~~
+	
+	// Guarda en la BD que el usuario tiene el contenido en su colección (tabla tiene_libro,
+	// tiene_peli...) con la fecha de hoy, y suma 1 al número de usuarios que tienen ese
+	// contenido (columna cont_user). Se hace en una transacción: o se guardan las dos
+	// cosas, o no se guarda ninguna.
+	
+	public static void anyadirContenidoUsuario( Usuario u, Contenido c ) throws SQLException {
+		
+		String tablaTiene;
+		String tablaContenido;
+		String columnaCodigo;
+		
+		if ( c instanceof Libro ) {
+			tablaTiene = "tiene_libro";
+			tablaContenido = "libro";
+			columnaCodigo = "cod_li";
+		}
+		else if ( c instanceof Pelicula ) {
+			tablaTiene = "tiene_peli";
+			tablaContenido = "pelicula";
+			columnaCodigo = "cod_pe";
+		}
+		else if ( c instanceof Serie ) {
+			tablaTiene = "tiene_serie";
+			tablaContenido = "serie";
+			columnaCodigo = "cod_se";
+		}
+		else if ( c instanceof Musica ) {
+			tablaTiene = "tiene_musica";
+			tablaContenido = "musica";
+			columnaCodigo = "cod_mu";
+		}
+		else if ( c instanceof Audio ) {
+			tablaTiene = "tiene_audio";
+			tablaContenido = "audio";
+			columnaCodigo = "cod_au";
+		}
+		else {
+			throw new SQLException( "Tipo de contenido desconocido: " + c.getClass().getSimpleName() );
+		}
+		
+		String sqlInsert = "INSERT INTO " + tablaTiene + " (cod_usu, " + columnaCodigo + ", fecha_anya, favorito) VALUES (?, ?, ?, 'false')";
+		String sqlUpdate = "UPDATE " + tablaContenido + " SET cont_user = cont_user + 1 WHERE " + columnaCodigo + " = ?";
+		
+		try ( Connection con = conectar() ) {
+			
+			con.setAutoCommit( false );		// Empieza la transacción
+			
+			try ( PreparedStatement psInsert = con.prepareStatement( sqlInsert );
+				  PreparedStatement psUpdate = con.prepareStatement( sqlUpdate ) ) {
+				
+				psInsert.setInt( 1, u.getCodigo() );
+				psInsert.setLong( 2, c.getCodIdent() );
+				psInsert.setString( 3, LocalDate.now().format( FORMATO_FECHA ) );
+				psInsert.executeUpdate();
+				
+				psUpdate.setLong( 1, c.getCodIdent() );
+				psUpdate.executeUpdate();
+				
+				con.commit();		// Se guardan los dos cambios
+				
+			} catch ( SQLException e ) {
+				con.rollback();		// Si algo falla se deshace todo
+				throw e;
+			}
+		}
 	}
 	
 
