@@ -11,6 +11,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -55,6 +56,8 @@ public class PanelPerfil {
 	private static JTextField cajaBuscar;
 	private static JList<String> listaAnadirAmigos;
 	private static TreeMap<Integer, Usuario> listaCompletaUsuarios;
+	
+	private static JLabel[] imgFavs = new JLabel[5];
 	
 
 	static JPanel crearPanelPerfil() {
@@ -148,7 +151,7 @@ public class PanelPerfil {
 		subpanelContenido.setBorder(BorderFactory.createEmptyBorder(0, 15, 0, 15));
 		
 		String [] categorias = {
-				"Películas", "Series", "Libros", "Música", "Audio"
+				"Película", "Serie", "Libro", "Música", "Audio"
 		};
 		
 		//Busco el contenido favorito del usuario para las 5 categorias
@@ -187,7 +190,8 @@ public class PanelPerfil {
 			
 			Image imgEs = img.getImage().getScaledInstance(170, 200, Image.SCALE_SMOOTH);
 			ImageIcon imgDatoEscalada = new ImageIcon(imgEs);
-			columna.add(new JLabel(imgDatoEscalada), BorderLayout.CENTER);
+			imgFavs[i] = new JLabel(imgDatoEscalada);
+			columna.add(imgFavs[i], BorderLayout.CENTER);
 			
 			subpanelContenido.add(columna);
 		}
@@ -266,6 +270,26 @@ public class PanelPerfil {
 					imgPerfil.setImage(ventanaEP.getImgUsuario().getImage());
 					fotoPerfil.setIcon(imgPerfil);
 					fotoPerfil.repaint();
+					
+					//Actualizo el usuario para que las fotos que haya cambiado en la ventana aparezcan en el panel
+					usuario.setNomUsuario(ventanaEP.getNomUsuario().getText());
+					usuario.setDescripcion(ventanaEP.getDescUsuario().getText());
+					usuario.setFotoPerfil(imgPerfil);
+					
+					//Actualizo las imagenes de los contenidos que se hayan actualizado
+					Contenido[] nuevosFavs = ventanaEP.favoritoPorCategoria();
+					usuario.getListaFavoritos().clear();
+					for (int i = 0; i < 5; i++) {
+						if (nuevosFavs[i] != null) {
+							usuario.getListaFavoritos().add(nuevosFavs[i]);
+							Image img = nuevosFavs[i].getImgIcon().getImage().getScaledInstance(170, 200, 
+									Image.SCALE_SMOOTH);
+							imgFavs[i].setIcon(new ImageIcon(img));
+							imgFavs[i].repaint();
+						}
+					}					
+					panelPerfil.revalidate();
+					panelPerfil.repaint();
 				}
 			}
 		});
@@ -337,6 +361,12 @@ public class PanelPerfil {
 		if (usuario.getMapAmigos().containsKey((long)u.getCodigo())) return false;
 
 		return true;
+	}
+	
+	
+	//Metodo que devuelve el usuario berenjena
+	public static Usuario UsuarioActual() {
+		return usuario;
 	}
 	
 	//--GETTERS Y SETTERS
