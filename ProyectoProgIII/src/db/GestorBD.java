@@ -577,12 +577,15 @@ public class GestorBD {
 		String nombreClase = c.getClass().getSimpleName().toLowerCase(); //Adquiere el nombre de la clase como String
 
 		String tablaTiene = "tiene_" + nombreClase;
+		if ( c instanceof Pelicula ) {
+			tablaTiene = "tiene_peli";	// La tabla de películas se llama tiene_peli, no tiene_pelicula
+		}
 		String columnaCodigo = "cod_" + dosLetrasCos(nombreClase);
 		
 		String tablaContenido = nombreClase;
 		
 		String sqlDelete = "DELETE FROM " + tablaTiene + " WHERE cod_usu = ? AND " + columnaCodigo + " = ?";
-		String sqlUpdate = "UPDATE " + tablaContenido + " SET cont_user = cont_user - 1 WHERE " + columnaCodigo + " = ?";
+		String sqlUpdate = "UPDATE " + tablaContenido + " SET cont_user = cont_user - 1 WHERE " + columnaCodigo + " = ? AND cont_user > 0";
 		
 		try ( Connection con = conectar() ) {
 			
