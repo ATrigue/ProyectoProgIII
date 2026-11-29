@@ -104,7 +104,49 @@ public abstract class PanelContenido extends JPanel {
 //			});
 //		
 //		add( lbVerColeccion, BorderLayout.SOUTH );
-		add( botonVerColeccion, BorderLayout.SOUTH );
+		
+		// BOTON PARA AÑADIR CONTENIDOS DE ESTA SECCION A LA COLECCION DEL USUARIO (SE GUARDA EN LA BD)
+		JButton botonAnyadirColeccion = new JButton("Añadir a Mi Colección");
+		
+		botonAnyadirColeccion.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				TreeMap<Long, Contenido> coleccion = obtenerColeccionUsuario( usuarioIniciado, nombreSeccion );
+				if ( coleccion != null ) {
+					// LA VENTANA ES MODAL: EL PROGRAMA ESPERA AQUI HASTA QUE SE CIERRA
+					new VentanaAnyadirColeccion( usuarioIniciado, mapaContenidos, coleccion, nombreSeccion );
+					cargarTarjetas();   // SE RECARGAN LAS TARJETAS POR SI HA CAMBIADO LA POPULARIDAD
+				}
+			}
+		});
+		
+		// LOS DOS BOTONES UNO AL LADO DEL OTRO
+		JPanel panelBotonesColeccion = new JPanel(new GridLayout(1, 2, 10, 0));
+		panelBotonesColeccion.add( botonVerColeccion );
+		panelBotonesColeccion.add( botonAnyadirColeccion );
+		add( panelBotonesColeccion, BorderLayout.SOUTH );
+	}
+	
+	
+	// DEVUELVE EL MAPA DE LA COLECCION DEL USUARIO QUE CORRESPONDE A ESTA SECCION
+	private TreeMap<Long, Contenido> obtenerColeccionUsuario( Usuario usuario, String nombreSeccion ) {
+		
+		if ( nombreSeccion.equals( "Libros" ) ) {
+			return usuario.getCatalogoUsuario().getLibros();
+		}
+		else if ( nombreSeccion.equals( "Audios" ) ) {
+			return usuario.getCatalogoUsuario().getAudios();
+		}
+		else if ( nombreSeccion.equals( "Películas" ) ) {
+			return usuario.getCatalogoUsuario().getPeliculas();
+		}
+		else if ( nombreSeccion.equals( "Series" ) ) {
+			return usuario.getCatalogoUsuario().getSeries();
+		}
+		else if ( nombreSeccion.equals( "Música" ) ) {
+			return usuario.getCatalogoUsuario().getMusica();
+		}
+		return null;
 	}
 
 

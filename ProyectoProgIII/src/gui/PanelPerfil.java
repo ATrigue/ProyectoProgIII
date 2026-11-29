@@ -10,6 +10,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -17,8 +19,10 @@ import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -44,10 +48,21 @@ public class PanelPerfil {
 	
 	private static JButton b;
 	
+	private static Usuario usuario;
+	
+	private static JLabel labelAmigosX;
+	private static JPanel panelListaAmigos;
+	
+	private static JTextField cajaBuscar;
+	private static JList<String> listaAnadirAmigos;
+	private static TreeMap<Integer, Usuario> listaCompletaUsuarios;
+	
+	private static JLabel[] imgFavs = new JLabel[5];
+	
 
 	static JPanel crearPanelPerfil() {
 		JPanel panelPerfil = new JPanel(new BorderLayout(0, 30));
-		Usuario usuario = GestorBD.cargarUsuarios().get(4);
+		usuario = GestorBD.cargarUsuarios().get(4);
 		
 		
 		//----CREO EL PANEL CON FOTO, DATOS USUARIO Y AMIGOS---------------------------------------------------------
@@ -103,14 +118,14 @@ public class PanelPerfil {
 		
 		JPanel panelCabeceraAmigos = new JPanel(new BorderLayout(10, 0));
 		
-		JLabel labelAmigosX = new JLabel("Amigos (" + usuario.getMapAmigos().size() + ")");
+		labelAmigosX = new JLabel("Amigos (" + usuario.getMapAmigos().size() + ")");
 		JButton botonAmigo = new JButton("Añadir");
 		
 		panelCabeceraAmigos.add(labelAmigosX, BorderLayout.WEST);
 		panelCabeceraAmigos.add(botonAmigo, BorderLayout.EAST);
 		
 		
-		JPanel panelListaAmigos = new JPanel(new GridLayout(0, 1));
+		panelListaAmigos = new JPanel(new GridLayout(0, 1));
 		
 		for (Map.Entry<Long, Usuario> entry : usuario.getMapAmigos().entrySet()) {
 			Long codigo = entry.getKey();
@@ -136,7 +151,7 @@ public class PanelPerfil {
 		subpanelContenido.setBorder(BorderFactory.createEmptyBorder(0, 15, 0, 15));
 		
 		String [] categorias = {
-				"Películas", "Series", "Libros", "Música", "Audio"
+				"Película", "Serie", "Libro", "Música", "Audio"
 		};
 		
 		//Busco el contenido favorito del usuario para las 5 categorias
@@ -175,7 +190,8 @@ public class PanelPerfil {
 			
 			Image imgEs = img.getImage().getScaledInstance(170, 200, Image.SCALE_SMOOTH);
 			ImageIcon imgDatoEscalada = new ImageIcon(imgEs);
-			columna.add(new JLabel(imgDatoEscalada), BorderLayout.CENTER);
+			imgFavs[i] = new JLabel(imgDatoEscalada);
+			columna.add(imgFavs[i], BorderLayout.CENTER);
 			
 			subpanelContenido.add(columna);
 		}
@@ -195,32 +211,41 @@ public class PanelPerfil {
 		botonAmigo.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				JPanel panelBusqueda = new JPanel(new BorderLayout(0, 10));
+				//Creo el panel de busqueda implementado abajo al pulsar el boton
+				JPanel panelBusqueda = crearPanelBusqueda();
 				
-				//Boton añadir
-				JPanel panelB = new JPanel(new FlowLayout(FlowLayout.CENTER));
+				// Confirm dialog con botones de ok y cancelar
+				int opcion = JOptionPane.showConfirmDialog(panelPerfil, panelBusqueda, "Añadir amigo", 
+						JOptionPane.OK_CANCEL_OPTION);
 				
-				b = new JButton("Añadir");
-				panelB.add(b);
-				
-				//Añadir el amigo a la BD
-				
-				//Añadir todo al panel
-				panelBusqueda.add(crearPanelBusqueda(), BorderLayout.NORTH);
-				panelBusqueda.add(panelB, BorderLayout.SOUTH);
-				
-				//Sacarlo por pantalla
-				JOptionPane.showMessageDialog(crearPanelPerfil(), panelBusqueda);
+				//Selecciono al usuario
+				String nombreSeleccionado = listaAnadirAmigos.getSelectedValue();
+				if (opcion == JOptionPane.OK_OPTION & nombreSeleccionado != null) {
+					
+					//busco el usuario a partir del nombre
+					Usuario amigoElegido = null;
+					for (Usuario usuarioElegido: listaCompletaUsuarios.values()) {
+						if (usuarioElegido.getNomUsuario().equals(nombreSeleccionado)) {
+							amigoElegido = usuarioElegido;
+						}
+					}
+					
+					if (amigoElegido != null) {
+						//Añado el usuario al treemap de berenjena
+						usuario.getMapAmigos().put((long) amigoElegido.getCodigo(), amigoElegido);
+						
+						//Actualizo el panel de amigos
+						labelAmigosX.setText("Amigos (" + usuario.getMapAmigos().size() + ")");
+						panelListaAmigos.add(new JLabel("- " + amigoElegido.getNomUsuario()));
+
+						//Recalculo la disposicion del panel
+						panelListaAmigos.revalidate();
+						panelListaAmigos.repaint();
+					}
+				}
 			}
-		});
-		
-//		b.addActionListener(new ActionListener() {
-//			@Override
-//			public void actionPerformed(ActionEvent e) {
-//				// Este boton añade el usuario seleccionado a la lista de amigos del usuario
-//			}
-//		});
-		
+		});		
+	
 	
 		
 		
@@ -245,6 +270,26 @@ public class PanelPerfil {
 					imgPerfil.setImage(ventanaEP.getImgUsuario().getImage());
 					fotoPerfil.setIcon(imgPerfil);
 					fotoPerfil.repaint();
+					
+					//Actualizo el usuario para que las fotos que haya cambiado en la ventana aparezcan en el panel
+					usuario.setNomUsuario(ventanaEP.getNomUsuario().getText());
+					usuario.setDescripcion(ventanaEP.getDescUsuario().getText());
+					usuario.setFotoPerfil(imgPerfil);
+					
+					//Actualizo las imagenes de los contenidos que se hayan actualizado
+					Contenido[] nuevosFavs = ventanaEP.favoritoPorCategoria();
+					usuario.getListaFavoritos().clear();
+					for (int i = 0; i < 5; i++) {
+						if (nuevosFavs[i] != null) {
+							usuario.getListaFavoritos().add(nuevosFavs[i]);
+							Image img = nuevosFavs[i].getImgIcon().getImage().getScaledInstance(170, 200, 
+									Image.SCALE_SMOOTH);
+							imgFavs[i].setIcon(new ImageIcon(img));
+							imgFavs[i].repaint();
+						}
+					}					
+					panelPerfil.revalidate();
+					panelPerfil.repaint();
 				}
 			}
 		});
@@ -252,28 +297,77 @@ public class PanelPerfil {
 		return panelPerfil;
 	}
 
+	//-----------AMIGOS--------------------------
+	private static void actualizarListaBusquedaUsuarios() {
+		ArrayList<String> nombresUsuarios = new ArrayList<String>();
+		
+		for (Usuario u: listaCompletaUsuarios.values()) {
+			if(cumpleFiltros(u)) {
+				//Lo añado a la lista
+				nombresUsuarios.add(u.getNomUsuario());
+			}
+		}
+		//Actualizo la lista de amigos con el setlistdata, me va a actualizar la lista rápidamente, segun vaya escribiendo el nombre de usuario
+		//MEto un array normal en el setlistdata
+		listaAnadirAmigos.setListData(nombresUsuarios.toArray(new String[0])); //0 para que me genere un array de string automaticamente
+	}
+	
 	//PANEL DE BUSQUEDA
 	private static JPanel crearPanelBusqueda() {
-
-		JPanel panelBusqueda = new JPanel(new FlowLayout(FlowLayout.CENTER));
+		JPanel panelBusqueda = new JPanel(new BorderLayout(0, 10));
+		JPanel panelNorte = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
 		JLabel etiqueta = new JLabel("Buscar 🔍");
-		JTextField cajaBuscar = new JTextField(20);
-
+		cajaBuscar = new JTextField(20);
+		
+		panelNorte.add(etiqueta);
+		panelNorte.add(cajaBuscar);
+		
+		//Creo un scrollpane para poder visualizar todos los usuarios de la lista
+		listaAnadirAmigos = new JList<String>();
+		JScrollPane scroll = new JScrollPane(listaAnadirAmigos);
+		
+		//Inicializo la lista completa con los datos que tiene el gestor
+		listaCompletaUsuarios = GestorBD.cargarUsuarios();
+		actualizarListaBusquedaUsuarios();
+		
 		// CADA VEZ QUE SE SUELTA UNA TECLA SE VUELVEN A CARGAR LAS TARJETAS CON EL TEXTO ESCRITO
 		cajaBuscar.addKeyListener(new KeyAdapter() {
 			@Override
 			public void keyReleased(KeyEvent e) {
-//				cargarTarjetas(cajaBuscar.getText());
+				actualizarListaBusquedaUsuarios();
 			}
 		});
-
-		panelBusqueda.add(etiqueta);
-		panelBusqueda.add(cajaBuscar);
+		
+		//Añado todo al panel de busqueda
+		panelBusqueda.add(panelNorte, BorderLayout.NORTH);
+		panelBusqueda.add(scroll, BorderLayout.CENTER);
 
 		return panelBusqueda;
 	};
 	
+	// DEVUELVE true SI EL CONTENIDO PASA EL BUSCADOR Y TODOS LOS FILTROS. EN CUANTO FALLA UNO, DEVUELVE false
+	private static boolean cumpleFiltros(Usuario u) {
+
+		// BUSCADOR: TITULO O AUTOR
+		String t = cajaBuscar.getText().toLowerCase();
+		boolean coincideNombre = u.getNomUsuario().toLowerCase().contains(t);
+		if (!coincideNombre) {
+			return false;
+		}
+		//No me busco ni a mi ni a los amigos que ya tenga añadidos
+		if (u.getCodigo() == usuario.getCodigo()) return false;
+		
+		if (usuario.getMapAmigos().containsKey((long)u.getCodigo())) return false;
+
+		return true;
+	}
+	
+	
+	//Metodo que devuelve el usuario berenjena
+	public static Usuario UsuarioActual() {
+		return usuario;
+	}
 	
 	//--GETTERS Y SETTERS
 	public static JButton getEditarPerfil() {

@@ -14,6 +14,8 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.TreeMap;
 import java.util.concurrent.Flow;
 
 import javax.swing.BorderFactory;
@@ -22,7 +24,10 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -51,7 +56,7 @@ public class VentanaEditarPerfil extends JDialog{
 	private ImageIcon imgUsuario;
 	
 	private JButton modNombre;
-	private JButton modDesc;
+	private JButton modDescYNom;
 	private JButton modImg;
 	
 	private JButton botonContenidoFav;
@@ -63,12 +68,16 @@ public class VentanaEditarPerfil extends JDialog{
 	private JPanel panelImagen;
 	private JLabel labelImagen;
 	
+	private JLabel[] imagenes;
+	private Contenido[] favoritoCategoria;
+	
+	
 	public VentanaEditarPerfil(Frame parent, boolean modal) {
 		//No puedo poner PanelPerfil porque es una clase con componente estatico-> tengo que poner un comp. de swing
 		
 		//----INVOCO AL CONSTRUCTOR PADRE
 		super(parent, modal);
-		this.usuario = GestorBD.cargarUsuarios().get(4);
+		this.usuario = PanelPerfil.UsuarioActual();
 		
 		//----EDITO EL TAMAÑO
 		setSize(ANCHURA, ALTURA);
@@ -122,14 +131,14 @@ public class VentanaEditarPerfil extends JDialog{
 		Image imgesc = imgEditar.getImage().getScaledInstance(50, 50, Image.SCALE_SMOOTH);
 		
 		modNombre = new JButton(new ImageIcon(imgesc));
-		modDesc = new JButton(new ImageIcon(imgesc));
-		modDesc.setPreferredSize(new Dimension(20, 20));
-		modDesc.setPreferredSize(new Dimension(105, 45));
+		modDescYNom = new JButton(new ImageIcon(imgesc));
+		modDescYNom.setPreferredSize(new Dimension(20, 20));
+		modDescYNom.setPreferredSize(new Dimension(105, 45));
 		
 		panelDatoUsuario.add(nomUsuario, BorderLayout.NORTH);
 //		panelBotones.add(modNombre, BorderLayout.NORTH);
 		panelDatoUsuario.add(descUsuario, BorderLayout.CENTER);
-		panelBotones.add(modDesc, BorderLayout.CENTER);
+		panelBotones.add(modDescYNom, BorderLayout.CENTER);
 		
 		panelDatos.add(panelDatoUsuario, BorderLayout.CENTER);
 		panelDatos.add(panelBotones, BorderLayout.EAST);
@@ -144,10 +153,10 @@ public class VentanaEditarPerfil extends JDialog{
 		JPanel subpanelContenido = new JPanel(new GridLayout(1, 5, 10, 0));
 		
 		String [] categorias = {
-				"Películas", "Series", "Libros", "Música", "Audio"
+				"Película", "Serie", "Libro", "Música", "Audio"
 		};
 		
-		Contenido[] favoritoCategoria = new Contenido[5];
+		favoritoCategoria = new Contenido[5];
 		
 		for (Contenido favorito: usuario.getListaFavoritos()) {
 			if (favorito instanceof Pelicula) {
@@ -168,7 +177,9 @@ public class VentanaEditarPerfil extends JDialog{
 		}
 		
 		//Ahora visualizo estos contenidos favoritos
+		imagenes = new JLabel[5];
 		for (int i = 0; i < categorias.length; i++) {
+			final int indiceColumna = i;
 			JPanel columna = new JPanel(new BorderLayout(10, 0));
 			
 			columna.add(new JLabel(categorias[i], SwingUtilities.CENTER), BorderLayout.NORTH);
@@ -183,7 +194,6 @@ public class VentanaEditarPerfil extends JDialog{
 			
 			Image imgEs = img.getImage().getScaledInstance(170, 200, Image.SCALE_SMOOTH);
 			//Creo labels para poder añadirles un action listener
-			JLabel[] imagenes = new JLabel[5];
 			imagenes[i] = new JLabel(new ImageIcon(imgEs));
 			imagenes[i].setCursor( Cursor.getPredefinedCursor( Cursor.HAND_CURSOR ) );
 			
@@ -192,7 +202,7 @@ public class VentanaEditarPerfil extends JDialog{
 			imagenes[i].addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(MouseEvent e) {
-					cambiarContenidoFav();
+					cambiarContenidoFav(indiceColumna);
 				}
 			});
 			
@@ -247,16 +257,7 @@ public class VentanaEditarPerfil extends JDialog{
 		
 		
 		//----ACTION LISTENERS---------------------------------------------------------------------------------------
-//		modNombre.addActionListener(new ActionListener() {
-//			@Override
-//			public void actionPerformed(ActionEvent e) {
-//				nomUsuario.setText("");
-//				nomUsuario.setEditable(true);
-//				nomUsuario.setBackground(null);
-//			}
-//		});
-		
-		modDesc.addActionListener(new ActionListener() {
+		modDescYNom.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				descUsuario.setEditable(true);
@@ -342,9 +343,72 @@ public class VentanaEditarPerfil extends JDialog{
 		}
 	}
 	
+	
+	
+	
 	//----- CAMBIAR LOS CONTENIDOS FAVORITOS
-	public void cambiarContenidoFav() {
+	public void cambiarContenidoFav(int columna) {
 		Catalogo catalogo = GestorBD.cargarCatalogo();
+		
+		TreeMap<Long, Contenido> mapaContenido = null;
+		if (columna == 0) {
+			mapaContenido = catalogo.getPeliculas();
+		} else if (columna == 1) {
+			mapaContenido = catalogo.getSeries();
+		} else if (columna == 2) {
+			mapaContenido = catalogo.getLibros();
+		} else if (columna == 3) {
+			mapaContenido = catalogo.getMusica();
+		} else if (columna == 4) {
+			mapaContenido = catalogo.getAudios();
+		}
+		
+		//Quiero sacar los contenidos de cada categoria en uns lista
+		//Solo los titulos
+		ArrayList<String> listaContenidos = new ArrayList<String>();
+		for (Contenido c: mapaContenido.values()) {
+			listaContenidos.add(c.getTitulo());
+		}
+		
+		//Creo una lista que tenga un scrollpane
+		JList<String> visualizarContenidos = new JList<String>();
+		visualizarContenidos.setListData(listaContenidos.toArray(new String[0])); //0 para que me genere un array de string automaticamente
+		
+		JScrollPane scroll = new JScrollPane(visualizarContenidos);
+		
+		//Visualizo la ventana
+		int opcion = JOptionPane.showConfirmDialog(this, scroll, "Selecciona tu favorito/a", 
+				JOptionPane.OK_CANCEL_OPTION);
+		
+		//Selecciono el contenido
+		String contenidoSeleccionado = visualizarContenidos.getSelectedValue();
+		if (opcion == JOptionPane.OK_OPTION & contenidoSeleccionado != null) {
+			
+			//busco el contenido a partir del nombre
+			Contenido contElegido = null;
+			for (Contenido cont: mapaContenido.values()) {
+				if (cont.getTitulo().equals(contenidoSeleccionado)) {
+					contElegido = cont;
+				}
+			}
+			
+			if (contElegido != null) {
+				//Actualizo el contenido nuevo
+				favoritoCategoria[columna] = contElegido;
+				
+				//Actualizo la imagen
+				Image img = contElegido.getImgIcon().getImage().getScaledInstance(170, 200, 
+						Image.SCALE_SMOOTH);
+				imagenes[columna].setIcon(new ImageIcon(img));
+				imagenes[columna].revalidate();
+				imagenes[columna].repaint();
+			}
+		}
+	}
+	
+	//Me devuelve el contenido favorito de el usuario por cada categoria
+	public Contenido[] favoritoPorCategoria() {
+		return favoritoCategoria;
 	}
 	
 }
