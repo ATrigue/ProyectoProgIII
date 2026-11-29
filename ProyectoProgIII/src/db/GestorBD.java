@@ -566,5 +566,46 @@ public class GestorBD {
 		}
 	}
 	
+	public static String dosLetrasCos(String str) { //Coje las primeras dos letras del String
+	    return str.length() < 2 ? str : str.substring(0, 2);
+	}
+	
+	
+	// ~~~~~~ ELIMINAR CONTENIDOS EN LA COLECCIÓN DE UN USUARIO ~~~~~~
+	public static void eliminarContenidoUsuario( Usuario u, Contenido c ) throws SQLException {
+		
+		String nombreClase = c.getClass().getSimpleName().toLowerCase(); //Adquiere el nombre de la clase como String
+
+		String tablaTiene = "tiene_" + nombreClase;
+		String columnaCodigo = "cod_" + dosLetrasCos(nombreClase);
+		
+		String tablaContenido = nombreClase;
+		
+		String sqlDelete = "DELETE FROM " + tablaTiene + " WHERE cod_usu = ? AND " + columnaCodigo + " = ?";
+		String sqlUpdate = "UPDATE " + tablaContenido + " SET cont_user = cont_user - 1 WHERE " + columnaCodigo + " = ?";
+		
+		try ( Connection con = conectar() ) {
+			
+			con.setAutoCommit( false );		// Empieza la transacción
+			
+			try ( PreparedStatement psDelete = con.prepareStatement( sqlDelete );
+				  PreparedStatement psUpdate = con.prepareStatement( sqlUpdate ) ) {
+				
+				psDelete.setInt( 1, u.getCodigo() );
+				psDelete.setLong( 2, c.getCodIdent() );
+				psDelete.executeUpdate();
+				
+				psUpdate.setLong( 1, c.getCodIdent() );
+				psUpdate.executeUpdate();
+				
+				con.commit();		// Se guardan los dos cambios
+				
+			} catch ( SQLException e ) {
+				con.rollback();		// Si algo falla se deshace todo
+				throw e;
+			}
+		}
+		
+	}
 
 }
