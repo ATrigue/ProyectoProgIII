@@ -276,7 +276,6 @@ public class GestorBD {
 						Usuario u = new Usuario(codigo, nomUsuario, img, desc);
 						cargarContenidosUsuario( con, u );
 						cargarFavoritosUsuario( con, u );
-						System.out.println( u );	//TODO quitar cuando terminen las pruebas
 						usuarios.put( codigo, u );
 						
 					}
@@ -309,7 +308,7 @@ public class GestorBD {
 				Libro l = new Libro( rs.getLong( "cod_li" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getString( "editorial" ), rs.getInt( "num_pag" ) );
 				completar( l, rs );
-				u.getMapLibros().put( l.getCodIdent() , l);
+				u.getCatalogoUsuario().getLibros().put( l.getCodIdent() , l);
 			}
 		}
 		
@@ -326,7 +325,7 @@ public class GestorBD {
 				Audio a = new Audio( rs.getLong( "cod_au" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ) );
 				completar( a, rs );
-				u.getMapAudios().put( a.getCodIdent() , a );
+				u.getCatalogoUsuario().getAudios().put( a.getCodIdent() , a );
 			}
 		}
 		
@@ -343,7 +342,7 @@ public class GestorBD {
 				Pelicula p = new Pelicula( rs.getLong( "cod_pe" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ), rs.getString( "distribuidor" ) );
 				completar( p, rs );
-				u.getMapPelis().put( p.getCodIdent() , p );
+				u.getCatalogoUsuario().getPeliculas().put( p.getCodIdent() , p );
 			}
 		}
 		
@@ -360,7 +359,7 @@ public class GestorBD {
 				Serie s = new Serie( rs.getLong( "cod_se" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGenero( rs.getString( "nom_gen" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ), rs.getString( "distribuidor" ) );
 				completar( s, rs );
-				u.getMapSeries().put( s.getCodIdent() , s );
+				u.getCatalogoUsuario().getSeries().put( s.getCodIdent() , s );
 			}
 		}
 		
@@ -377,7 +376,7 @@ public class GestorBD {
 				Musica m = new Musica( rs.getLong( "cod_mu" ), rs.getString( "titulo" ), rs.getString( "autor" ), leerGeneroMusical( rs.getString( "nom_gen_mus" ) ), 
 						leerIdioma( rs.getString( "nom_id" ) ), leerFecha( rs.getString( "fecha_pub" ) ), rs.getInt( "duracion" ) );
 				completar( m, rs );
-				u.getMapMusica().put( m.getCodIdent() , m );
+				u.getCatalogoUsuario().getMusica().put( m.getCodIdent() , m );
 			}
 		}
 		
@@ -394,7 +393,7 @@ public class GestorBD {
 					
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryLibros ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapLibros().get( rs.getLong( "cod_li") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getLibros().get( rs.getLong( "cod_li") ) );
 			}
 		}
 		
@@ -404,7 +403,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryAudios ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapAudios().get( rs.getLong( "cod_au") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getAudios().get( rs.getLong( "cod_au") ) );
 			}
 		}
 		
@@ -414,7 +413,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryPelis ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapPelis().get( rs.getLong( "cod_pe") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getPeliculas().get( rs.getLong( "cod_pe") ) );
 			}
 		}
 		
@@ -424,7 +423,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( querySeries ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapSeries().get( rs.getLong( "cod_se") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getSeries().get( rs.getLong( "cod_se") ) );
 			}
 		}
 		
@@ -434,7 +433,7 @@ public class GestorBD {
 		
 		try ( Statement st = con.createStatement(); ResultSet rs = st.executeQuery( queryMusica ) ) {
 			while ( rs.next() ) {
-				u.getListaFavoritos().add( u.getMapMusica().get( rs.getLong( "cod_mu") ) );
+				u.getListaFavoritos().add( u.getCatalogoUsuario().getMusica().get( rs.getLong( "cod_mu") ) );
 			}
 		}
 		
