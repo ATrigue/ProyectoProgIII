@@ -166,7 +166,7 @@ public class PanelAjustes {
                         JOptionPane panelAviso = new JOptionPane("Usuario eliminado correctamente.");
                         JDialog dialogoAviso = panelAviso.createDialog(panelAjustes, "Mensaje");
                         dialogoAviso.setVisible(true);
-                        System.exit(0);
+                        System.exit(0); //TODO Cambiar despues de implementar ventana de inicio de sesion
                     } catch (SQLException ex) {
                         JOptionPane panelError = new JOptionPane(
                             "Error al eliminar el usuario: " + ex.getMessage(),
