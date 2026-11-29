@@ -1,23 +1,20 @@
 package main;
 
-import java.util.TreeMap;
-
-import db.GestorBD;
-import domain.Catalogo;
-import domain.Usuario;
-import gui.Ventana;
+import gui.HiloCarga;
+import gui.VentanaCarga;
 
 
 public class MainProyecto {
 
 	public static void main(String[] args) {
 
-		// Los contenidos se leen de la base de datos (resources/db/berenjenas.db)
-		Catalogo catalogo = GestorBD.cargarCatalogo();
-		TreeMap<Integer, Usuario> usuarios = GestorBD.cargarUsuarios();
-		Usuario usuarioIniciado = usuarios.get( 4 );
+		// Primero se abre la pantalla de carga y después se lanza el hilo que lee
+		// los contenidos y usuarios de la base de datos (resources/db/berenjenas.db).
+		// Cuando el hilo termina, él mismo cierra la pantalla de carga y abre la Ventana principal.
+		VentanaCarga ventanaCarga = new VentanaCarga();
 
-		new Ventana( catalogo, usuarios, usuarioIniciado ); // CREACION DE LA VENTANA
+		HiloCarga hiloCarga = new HiloCarga( ventanaCarga );
+		hiloCarga.start();
 	}
 
 }
