@@ -21,6 +21,7 @@ import javax.swing.table.TableCellRenderer;
 
 import domain.Audio;
 import domain.Contenido;
+import domain.Libro;
 import domain.Musica;
 
 public class VentanaMostrarContenido extends JFrame {
@@ -107,7 +108,10 @@ public class VentanaMostrarContenido extends JFrame {
 		
 		@Override
 		public int getRowCount() {
-			return 10;
+			if (c instanceof Libro) {
+		        return 9; // Without "Duración"
+		    }
+		    return 10;
 		}
 
 		@Override
@@ -117,34 +121,40 @@ public class VentanaMostrarContenido extends JFrame {
 
 		@Override
 		public Object getValueAt(int rowIndex, int columnIndex) {
+			
+			int row = rowIndex;
+		    if (c instanceof Libro && rowIndex >= 6) {
+		    	row = rowIndex + 1;
+		    }
+			
 			if (columnIndex == 0) {
-	            if (rowIndex == 0) 
+	            if (row == 0) 
 	            	return "Código Identificativo";
-	            else if (rowIndex == 1) 
+	            else if (row == 1) 
 	            	return "Titulo";
-	            else if (rowIndex == 2)
+	            else if (row == 2)
 	            	return "Autor(es)/Director(es)";
-	            else if (rowIndex == 3) 
+	            else if (row == 3) 
 	            	return "Género";
-	            else if (rowIndex == 4) 
+	            else if (row == 4) 
 	            	return "Idioma";
-	            else if (rowIndex == 5) 
+	            else if (row == 5) 
 	            	return "Fecha de Publicación";
-	            else if (rowIndex == 6) 
+	            else if (row == 6) 
 	            	return "Duración";
-	            else if (rowIndex == 7)
+	            else if (row == 7)
 	            	return "Fecha de Añadido";
-	            else if (rowIndex == 8)
+	            else if (row == 8)
 	            	return "Calificación media";
 	            else return "Nº de usuarios";
 			} else {
-				if (rowIndex == 0) 
+				if (row == 0) 
 	            	return c.getCodIdent();
-	            else if (rowIndex == 1) 
+	            else if (row == 1) 
 	            	return c.getTitulo();
-	            else if (rowIndex == 2)
+	            else if (row == 2)
 	            	return c.getAutorDirector();
-	            else if (rowIndex == 3) {
+	            else if (row == 3) {
 	            	if (c instanceof Musica) {
 	            		Musica m = (Musica) c;
 	            		return m.getGenMus();    // HACE QUE EN EL CASO DE QUE SEA MUSICA, DIGA EL GENERO, SI NO SALÍA COMO NULL
@@ -152,20 +162,21 @@ public class VentanaMostrarContenido extends JFrame {
 	            		return c.getGenero();
 	            	}
 	            }
-	            else if (rowIndex == 4) 
+	            else if (row == 4) 
 	            	return c.getIdioma();
-	            else if (rowIndex == 5) 
+	            else if (row == 5) 
 	            	return c.getFechaPub();
-	            else if (rowIndex == 6) 
+	            else if (row == 6) 
 	            	return c.getDuracion();
-	            else if (rowIndex == 7)
+	            else if (row == 7)
 	            	return c.getFechaAnya();
-	            else if (rowIndex == 8)
+	            else if (row == 8)
 	            	return c.getCalif();
 	            else return c.getContUser();
 			}
 		
 		}
+		
 		@Override
 			public String getColumnName(int column) {
 				if (column == 0) return "DETALLES";
