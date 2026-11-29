@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 
 import domain.Audio;
@@ -97,8 +98,17 @@ public class VentanaMostrarContenido extends JFrame {
 
 					panelBase.add(lb);
 				
+				JTableHeader header = table.getTableHeader();
+				header.setBackground(Color.GRAY);
+				header.setForeground(Color.WHITE);
+				header.setFont(header.getFont().deriveFont(Font.BOLD));
+				
+				if (column == 0) panelBase.setBackground(Color.LIGHT_GRAY);
+				
 				return panelBase;
+				
 			}
+		
 		});
 	}
 	
@@ -109,7 +119,7 @@ public class VentanaMostrarContenido extends JFrame {
 		@Override
 		public int getRowCount() {
 			if (c instanceof Libro) {
-		        return 9; // Without "Duración"
+		        return 9;
 		    }
 		    return 10;
 		}
