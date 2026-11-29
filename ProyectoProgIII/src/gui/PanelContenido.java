@@ -5,7 +5,6 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
@@ -27,6 +26,7 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
@@ -43,7 +43,9 @@ public abstract class PanelContenido extends JPanel {
 	private TreeMap<Long, Contenido> mapaContenidos;   // SOLO los contenidos de esta categoría, ordenados por código
 	private String tituloSeccion;
 	private JPanel panelTarjetas;
+	private JScrollPane scrollTarjetas;
 	private JLabel etiquetaResultados;
+	private static final int COLUMNAS = 6;   // TARJETAS POR FILA (CABEN EN LA VENTANA DE 800 DE ANCHO)
 
 	// COMPONENTES DE BUSQUEDA Y FILTROS (ATRIBUTOS PARA PODER LEERLOS DESDE cargarTarjetas)
 	private JTextField cajaBuscar;
@@ -304,8 +306,19 @@ public abstract class PanelContenido extends JPanel {
 		panelCabecera.add(etiquetaResultados, BorderLayout.EAST);
 		panelSur.add(panelCabecera, BorderLayout.NORTH);
 
-		panelTarjetas = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
-		panelSur.add(panelTarjetas, BorderLayout.CENTER);
+		// LAS TARJETAS VAN EN UNA REJILLA DE COLUMNAS FIJAS (LAS FILAS SE AÑADEN SOLAS SEGUN HAGAN FALTA)
+		panelTarjetas = new JPanel(new GridLayout(0, COLUMNAS, 10, 10));
+
+		// LA REJILLA SE METE EN UN PANEL CON FlowLayout PARA QUE LAS TARJETAS NO SE ESTIREN
+		// Y SE QUEDEN CENTRADAS ARRIBA AUNQUE HAYA POCOS RESULTADOS
+		JPanel panelContenedor = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+		panelContenedor.add(panelTarjetas);
+
+		// SCROLL PARA PODER VER TODOS LOS CONTENIDOS AUNQUE NO QUEPAN EN LA VENTANA
+		scrollTarjetas = new JScrollPane(panelContenedor);
+		scrollTarjetas.setBorder(BorderFactory.createEmptyBorder());
+		scrollTarjetas.getVerticalScrollBar().setUnitIncrement(20);   // SUBE LA VELOCIDAD DEL SCROLL
+		panelSur.add(scrollTarjetas, BorderLayout.CENTER);
 
 		cargarTarjetas();   // AL INICIO SE CARGAN TODOS (NO HAY NINGUN FILTRO PUESTO)
 
@@ -329,11 +342,17 @@ public abstract class PanelContenido extends JPanel {
 		ordenar(lista);
 
 		// 3. CREA UNA TARJETA POR CADA UNO (O UN MENSAJE SI NO HAY NINGUNO)
+		//    SI HAY MENOS RESULTADOS QUE COLUMNAS, SE PONEN SOLO LAS COLUMNAS NECESARIAS PARA QUE QUEDEN CENTRADOS
+		if (lista.isEmpty()) {
+			panelTarjetas.setLayout(new GridLayout(1, 1));
+			panelTarjetas.add(new JLabel("No se han encontrado resultados"));
+		} else if (lista.size() < COLUMNAS) {
+			panelTarjetas.setLayout(new GridLayout(0, lista.size(), 10, 10));
+		} else {
+			panelTarjetas.setLayout(new GridLayout(0, COLUMNAS, 10, 10));
+		}
 		for (Contenido c : lista) {
 			panelTarjetas.add(crearTarjeta(c));
-		}
-		if (lista.isEmpty()) {
-			panelTarjetas.add(new JLabel("No se han encontrado resultados"));
 		}
 		etiquetaResultados.setText(lista.size() + " resultado(s)");
 		
@@ -342,6 +361,9 @@ public abstract class PanelContenido extends JPanel {
 
 		panelTarjetas.revalidate();
 		panelTarjetas.repaint();
+
+		// AL CAMBIAR LA BUSQUEDA O LOS FILTROS SE VUELVE ARRIBA DEL TODO
+		scrollTarjetas.getVerticalScrollBar().setValue(0);
 	}
 
 	// DEVUELVE true SI EL CONTENIDO PASA EL BUSCADOR Y TODOS LOS FILTROS. EN CUANTO FALLA UNO, DEVUELVE false
