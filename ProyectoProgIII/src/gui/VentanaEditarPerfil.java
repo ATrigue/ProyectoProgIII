@@ -14,6 +14,8 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.TreeMap;
 import java.util.concurrent.Flow;
 
 import javax.swing.BorderFactory;
@@ -62,6 +64,8 @@ public class VentanaEditarPerfil extends JDialog{
 	
 	private JPanel panelImagen;
 	private JLabel labelImagen;
+	
+	
 	
 	public VentanaEditarPerfil(Frame parent, boolean modal) {
 		//No puedo poner PanelPerfil porque es una clase con componente estatico-> tengo que poner un comp. de swing
@@ -169,6 +173,7 @@ public class VentanaEditarPerfil extends JDialog{
 		
 		//Ahora visualizo estos contenidos favoritos
 		for (int i = 0; i < categorias.length; i++) {
+			final int indiceColumna = i;
 			JPanel columna = new JPanel(new BorderLayout(10, 0));
 			
 			columna.add(new JLabel(categorias[i], SwingUtilities.CENTER), BorderLayout.NORTH);
@@ -192,7 +197,7 @@ public class VentanaEditarPerfil extends JDialog{
 			imagenes[i].addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(MouseEvent e) {
-					cambiarContenidoFav();
+					cambiarContenidoFav(indiceColumna);
 				}
 			});
 			
@@ -340,9 +345,29 @@ public class VentanaEditarPerfil extends JDialog{
 		}
 	}
 	
+	
+	
+	
 	//----- CAMBIAR LOS CONTENIDOS FAVORITOS
-	public void cambiarContenidoFav() {
+	public void cambiarContenidoFav(int columna) {
 		Catalogo catalogo = GestorBD.cargarCatalogo();
+		
+		TreeMap<Long, Contenido> mapaContenido = null;
+		if (columna == 0) {
+			mapaContenido = catalogo.getPeliculas();
+		} else if (columna == 1) {
+			mapaContenido = catalogo.getSeries();
+		} else if (columna == 2) {
+			mapaContenido = catalogo.getLibros();
+		} else if (columna == 3) {
+			mapaContenido = catalogo.getMusica();
+		} else if (columna == 4) {
+			mapaContenido = catalogo.getAudios();
+		}
+		
+		//Quiero sacar los contenidos de cada categoria en uns lista
+		//Solo los titulos
+//		ArrayList<String> listaContenidos = new ArrayList<String>(mapaContenido.values());
 	}
 	
 }
