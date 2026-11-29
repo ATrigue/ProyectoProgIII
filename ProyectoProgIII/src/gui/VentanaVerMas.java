@@ -120,6 +120,9 @@ public class VentanaVerMas extends JFrame {
 		
 		this.add(scrollPane, BorderLayout.CENTER);
 		
+		//Aplica Modo Oscuro si este estuviera activado
+		PanelAjustes.aplicarTemaActual(this.getContentPane());
+		
 		setVisible( true );
 		
 		

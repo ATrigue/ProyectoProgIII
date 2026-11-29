@@ -274,6 +274,8 @@ public class VentanaEditarPerfil extends JDialog{
 			}
 		});
 		
+		//Aplica Modo Oscuro si este esta activado
+		PanelAjustes.aplicarTemaActual(this.getContentPane());
 		
 	}
 	//----GETTERS Y SETTERS

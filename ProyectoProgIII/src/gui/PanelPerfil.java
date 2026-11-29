@@ -213,7 +213,7 @@ public class PanelPerfil {
 			public void actionPerformed(ActionEvent e) {
 				//Creo el panel de busqueda implementado abajo al pulsar el boton
 				JPanel panelBusqueda = crearPanelBusqueda();
-				
+				PanelAjustes.aplicarTemaActual(panelBusqueda);
 				// Confirm dialog con botones de ok y cancelar
 				int opcion = JOptionPane.showConfirmDialog(panelPerfil, panelBusqueda, "Añadir amigo", 
 						JOptionPane.OK_CANCEL_OPTION);
