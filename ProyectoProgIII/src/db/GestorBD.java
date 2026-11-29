@@ -607,5 +607,66 @@ public class GestorBD {
 		}
 		
 	}
+	// ~~~~~~ ELIMINAR USUARIO DE LA BD ~~~~~~
+
+		public static void eliminarUsuario( Usuario u ) throws SQLException {
+			int codUsu = u.getCodigo();
+
+			String[] restarContadores = {
+				"UPDATE libro SET cont_user = cont_user - 1 WHERE cont_user > 0 AND cod_li IN (SELECT cod_li FROM tiene_libro WHERE cod_usu = ?)",
+				"UPDATE pelicula SET cont_user = cont_user - 1 WHERE cont_user > 0 AND cod_pe IN (SELECT cod_pe FROM tiene_peli WHERE cod_usu = ?)",
+				"UPDATE serie SET cont_user = cont_user - 1 WHERE cont_user > 0 AND cod_se IN (SELECT cod_se FROM tiene_serie WHERE cod_usu = ?)",
+				"UPDATE musica SET cont_user = cont_user - 1 WHERE cont_user > 0 AND cod_mu IN (SELECT cod_mu FROM tiene_musica WHERE cod_usu = ?)",
+				"UPDATE audio SET cont_user = cont_user - 1 WHERE cont_user > 0 AND cod_au IN (SELECT cod_au FROM tiene_audio WHERE cod_usu = ?)"
+			};
+
+			String[] borrarRelaciones = {
+				"DELETE FROM tiene_libro WHERE cod_usu = ?",
+				"DELETE FROM tiene_peli WHERE cod_usu = ?",
+				"DELETE FROM tiene_serie WHERE cod_usu = ?",
+				"DELETE FROM tiene_musica WHERE cod_usu = ?",
+				"DELETE FROM tiene_audio WHERE cod_usu = ?"
+			};
+
+			String sqlAmistad = "DELETE FROM amistad WHERE cod_usu_uno = ? OR cod_usu_dos = ?";
+			String sqlUsuario = "DELETE FROM usuario WHERE cod_usu = ?";
+
+			try ( Connection con = conectar() ) {
+				con.setAutoCommit( false );
+
+				try {
+					for ( String sql : restarContadores ) {
+						try ( PreparedStatement ps = con.prepareStatement( sql ) ) {
+							ps.setInt( 1, codUsu );
+							ps.executeUpdate();
+						}
+					}
+
+					for ( String sql : borrarRelaciones ) {
+						try ( PreparedStatement ps = con.prepareStatement( sql ) ) {
+							ps.setInt( 1, codUsu );
+							ps.executeUpdate();
+						}
+					}
+
+					try ( PreparedStatement ps = con.prepareStatement( sqlAmistad ) ) {
+						ps.setInt( 1, codUsu );
+						ps.setInt( 2, codUsu );
+						ps.executeUpdate();
+					}
+
+					try ( PreparedStatement ps = con.prepareStatement( sqlUsuario ) ) {
+						ps.setInt( 1, codUsu );
+						ps.executeUpdate();
+					}
+
+					con.commit();
+
+				} catch ( SQLException e ) {
+					con.rollback();
+					throw e;
+				}
+			}
+		}
 
 }

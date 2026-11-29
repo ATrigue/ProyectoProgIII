@@ -7,22 +7,43 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.SQLException;
+import java.util.TreeMap;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.UIManager;
+
+import db.GestorBD;
+import domain.Catalogo;
+import domain.Contenido;
+import domain.Usuario;
 
 public class PanelAjustes {
 
     // Guardamos si el modo oscuro esta puesto o no
     public static boolean modoOscuroActivo = false;
     public static float tamanoFuente = 12;
+    private static JButton btnEliminarUsuario;
+    private static TreeMap<Integer, Usuario> mapaUsuarios;
+    private static Catalogo catalogoGeneral;
+    private static Runnable alEliminarUsuario;
+
+    public static void configurarDatos(TreeMap<Integer, Usuario> usuarios, Catalogo catalogo, Runnable accionPostBorrado) {
+        mapaUsuarios = usuarios;
+        catalogoGeneral = catalogo;
+        alEliminarUsuario = accionPostBorrado;
+    }
 
    public static JPanel crearPanelAjustes(JTabbedPane panelPestanas) {
         JPanel panelAjustes = new JPanel(new BorderLayout());
@@ -47,6 +68,8 @@ public class PanelAjustes {
 
                 if (modoOscuro.isSelected()) {
                     // Modo Oscuro
+                	UIManager.put("OptionPane.background", Color.DARK_GRAY);
+                    UIManager.put("Panel.background", Color.DARK_GRAY);
                     for (int i = 0; i < panelPestanas.getTabCount(); i++) {
                         Component comp = panelPestanas.getComponentAt(i);
                         aplicarColorInterno(comp, Color.DARK_GRAY, Color.WHITE);
@@ -54,6 +77,8 @@ public class PanelAjustes {
 
                 } else {
                     // Modo Claro
+                	UIManager.put("OptionPane.background", null);
+                    UIManager.put("Panel.background", null);
                     for (int i = 0; i < panelPestanas.getTabCount(); i++) {
                         Component comp = panelPestanas.getComponentAt(i);
                         aplicarColorInterno(comp, Color.WHITE, Color.BLACK);
@@ -109,6 +134,56 @@ public class PanelAjustes {
 
         listaAjustes.add(filaModoOscuro);
         listaAjustes.add(filaFuente);
+     // --- FILA 3: ELIMINAR USUARIO ---
+        JPanel filaEliminar = new JPanel(new BorderLayout());
+        filaEliminar.setMaximumSize(new Dimension(400, 45));
+        filaEliminar.setBorder(BorderFactory.createEmptyBorder(15, 0, 0, 0));
+
+        JLabel labelEliminar = new JLabel("Eliminar cuenta");
+        btnEliminarUsuario = new JButton("Eliminar usuario");
+        btnEliminarUsuario.setFocusable(false);
+        btnEliminarUsuario.setEnabled(PanelPerfil.UsuarioActual() != null);
+        btnEliminarUsuario.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+            	Usuario u = PanelPerfil.UsuarioActual();
+            	if (u == null) return;
+
+                JOptionPane panelConfirmacion = new JOptionPane(
+                    "¿Seguro que quieres eliminar este usuario y toda su biblioteca? Esta acción no se puede deshacer.",
+                    JOptionPane.WARNING_MESSAGE,
+                    JOptionPane.YES_NO_OPTION
+                );
+                JDialog dialogoConfirmacion = panelConfirmacion.createDialog(panelAjustes, "Confirmar eliminación");
+                dialogoConfirmacion.setVisible(true);
+
+                Object seleccion = panelConfirmacion.getValue();
+                if (seleccion != null && (int) seleccion == JOptionPane.YES_OPTION) {
+                    try {
+                        GestorBD.eliminarUsuario(u);
+                        limpiarUsuarioDeMemoria(u);
+
+                        JOptionPane panelAviso = new JOptionPane("Usuario eliminado correctamente.");
+                        JDialog dialogoAviso = panelAviso.createDialog(panelAjustes, "Mensaje");
+                        dialogoAviso.setVisible(true);
+                        System.exit(0);
+                    } catch (SQLException ex) {
+                        JOptionPane panelError = new JOptionPane(
+                            "Error al eliminar el usuario: " + ex.getMessage(),
+                            JOptionPane.ERROR_MESSAGE
+                        );
+                        JDialog dialogoError = panelError.createDialog(panelAjustes, "Error");
+                        dialogoError.setVisible(true);
+                    }
+                }
+            }
+        });
+
+        filaEliminar.add(labelEliminar, BorderLayout.WEST);
+        filaEliminar.add(btnEliminarUsuario, BorderLayout.EAST);
+        filaEliminar.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        listaAjustes.add(filaEliminar);
         panelAjustes.add(listaAjustes, BorderLayout.NORTH);
 
         return panelAjustes;
@@ -158,7 +233,7 @@ public class PanelAjustes {
             comp.setForeground(texto);
         }
     }
- // Metodo auxiliar recursivo que cambia el tamaño de letra de todos los elementos
+    // Metodo auxiliar recursivo que cambia el tamaño de letra de todos los elementos
     private static void aplicarFuenteInterna(Component comp, float tamano) {
         if (comp.getFont() != null) {
             comp.setFont(comp.getFont().deriveFont(tamano));
@@ -188,5 +263,32 @@ public class PanelAjustes {
             }
         }
     }
+    private static void limpiarUsuarioDeMemoria(Usuario eliminado) {
+        int codEliminado = eliminado.getCodigo();
+
+        if (catalogoGeneral != null) {
+            restarContadorMapa(eliminado.getCatalogoUsuario().getLibros(), catalogoGeneral.getLibros());
+            restarContadorMapa(eliminado.getCatalogoUsuario().getPeliculas(), catalogoGeneral.getPeliculas());
+            restarContadorMapa(eliminado.getCatalogoUsuario().getSeries(), catalogoGeneral.getSeries());
+            restarContadorMapa(eliminado.getCatalogoUsuario().getMusica(), catalogoGeneral.getMusica());
+            restarContadorMapa(eliminado.getCatalogoUsuario().getAudios(), catalogoGeneral.getAudios());
+        }
+
+        if (mapaUsuarios != null) {
+            mapaUsuarios.remove(codEliminado);
+            for (Usuario otro : mapaUsuarios.values()) {
+                otro.getMapAmigos().remove((long) codEliminado);
+            }
+        }
+    }
+
+    private static void restarContadorMapa(TreeMap<Long, Contenido> delUsuario, TreeMap<Long, Contenido> delCatalogo) {
+        for (Long cod : delUsuario.keySet()) {
+            Contenido c = delCatalogo.get(cod);
+            if (c != null && c.getContUser() > 0) {
+                c.setContUser(c.getContUser() - 1);
+            }
+        }
+    }	
     
 }
