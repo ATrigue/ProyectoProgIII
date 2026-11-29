@@ -1,6 +1,7 @@
 package gui;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -88,17 +89,12 @@ public class VentanaMostrarContenido extends JFrame {
 			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus,
 					int row, int column) {
 				
-				JPanel panelBase = new JPanel();
-				
-				if (column == 0) {
+				JPanel panelBase = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 3));
+
 					JLabel lb = new JLabel();
-					lb.setText("Detalle");
+					lb.setText(value.toString());
 
 					panelBase.add(lb);
-					
-				} else {
-					
-				}
 				
 				return panelBase;
 			}
@@ -172,7 +168,7 @@ public class VentanaMostrarContenido extends JFrame {
 		}
 		@Override
 			public String getColumnName(int column) {
-				if (column == 0) return "Detalles";
+				if (column == 0) return "DETALLES";
 				else return "";
 			}
 	}
