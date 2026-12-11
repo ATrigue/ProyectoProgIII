@@ -27,4 +27,7 @@ public class Musica extends Contenido {
 		this.genMus = genMus;
 	}
 	
+	public String getRutaAudio() {
+		return "resources/audio/Musica-" + getTitulo() + "+" + getAutorDirector() + ".wav";
+	}
 }
