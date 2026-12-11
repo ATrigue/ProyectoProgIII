@@ -28,6 +28,6 @@ public class Musica extends Contenido {
 	}
 	
 	public String getRutaAudio() {
-		return "resources/audio/Musica-" + getTitulo() + "+" + getAutorDirector() + ".wav";
+		return "resources/audio/Musica-" + getTitulo() + "-" + getAutorDirector() + ".wav";
 	}
 }
